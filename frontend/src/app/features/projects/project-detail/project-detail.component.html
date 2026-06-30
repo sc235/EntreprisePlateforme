@@ -1,0 +1,147 @@
+<div class="project-detail-container" *ngIf="project(); else loadingTpl">
+  <!-- Header back navigation -->
+  <header class="detail-header">
+    <a routerLink="/projects" class="back-link">
+      <mat-icon>arrow_back</mat-icon>
+      <span>Retour aux Projets</span>
+    </a>
+    <div class="title-row">
+      <h1>{{ project()?.name }}</h1>
+      <div class="status-badge" [class]="project()!.status.toLowerCase()">
+        {{ project()?.status }}
+      </div>
+    </div>
+  </header>
+
+  <!-- Split Panel Grid -->
+  <div class="detail-grid">
+    
+    <!-- Left Column: Project General Information -->
+    <div class="left-pane">
+      <mat-card class="detail-card">
+        <mat-card-header>
+          <mat-card-title>Fiche de Synthèse</mat-card-title>
+          <mat-card-subtitle>Suivi opérationnel</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content class="card-content">
+          <p class="description">{{ project()?.description || 'Aucune description disponible.' }}</p>
+
+          <div class="info-list">
+            <div class="info-item">
+              <span class="label">Date de lancement</span>
+              <span class="value">{{ project()?.startDate }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Date limite de livraison</span>
+              <span class="value">{{ project()?.endDate }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Directeur / Chef de Projet</span>
+              <span class="value highlight">{{ project()?.managerName }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Adresse Email</span>
+              <span class="value">{{ project()?.managerEmail }}</span>
+            </div>
+          </div>
+
+          <div class="progress-container">
+            <div class="progress-details">
+              <span>Avancement du Projet</span>
+              <span class="percentage">{{ project()?.progressRate }}%</span>
+            </div>
+            <mat-progress-bar mode="determinate" [value]="project()?.progressRate"></mat-progress-bar>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Right Column: Project Members Directory -->
+    <div class="right-pane">
+      <mat-card class="detail-card">
+        <mat-card-header class="team-header">
+          <div>
+            <mat-card-title>Équipe Projet</mat-card-title>
+            <mat-card-subtitle>Collaborateurs affectés</mat-card-subtitle>
+          </div>
+          <button mat-raised-button color="accent" *ngIf="isManagerOrAdmin" (click)="toggleMemberForm()">
+            <mat-icon>{{ showMemberForm() ? 'close' : 'person_add' }}</mat-icon>
+            <span>{{ showMemberForm() ? 'Annuler' : 'Ajouter' }}</span>
+          </button>
+        </mat-card-header>
+        <mat-card-content class="card-content">
+          
+          <!-- Inline Form for adding members -->
+          <div class="add-member-section" *ngIf="showMemberForm()">
+            <h3>Affecter un nouveau membre</h3>
+            <form [formGroup]="memberForm" (ngSubmit)="onAddMember()" class="member-form">
+              
+              <div class="input-group small-input">
+                <label for="userId">ID Collaborateur</label>
+                <div class="input-wrapper">
+                  <input 
+                    id="userId" 
+                    type="text" 
+                    formControlName="userId" 
+                    placeholder="ex: 3">
+                </div>
+                <div class="error-msg" *ngIf="memberForm.get('userId')?.touched && memberForm.get('userId')?.invalid">
+                  <span *ngIf="memberForm.get('userId')?.hasError('required')">Requis</span>
+                  <span *ngIf="memberForm.get('userId')?.hasError('pattern')">Numérique</span>
+                </div>
+              </div>
+
+              <div class="input-group">
+                <label for="memberRole">Rôle Projet</label>
+                <div class="input-wrapper">
+                  <select id="memberRole" formControlName="role" class="custom-select">
+                    <option *ngFor="let role of rolesList" [value]="role">{{ role }}</option>
+                  </select>
+                </div>
+              </div>
+
+              <button type="submit" class="add-btn" [disabled]="memberForm.invalid || isLoading()">
+                <span>Ajouter</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Members List -->
+          <div class="members-list">
+            <div class="member-item" *ngFor="let m of members()">
+              <div class="member-avatar">
+                {{ m.firstName.charAt(0) }}{{ m.lastName.charAt(0) }}
+              </div>
+              <div class="member-details">
+                <span class="member-name">{{ m.firstName }} {{ m.lastName }}</span>
+                <span class="member-email">{{ m.email }}</span>
+              </div>
+              <div class="member-role-badge" [class]="m.role.toLowerCase()">
+                {{ m.role }}
+              </div>
+            </div>
+
+            <div class="no-members" *ngIf="members().length === 0">
+              <p>Aucun collaborateur n'est affecté à ce projet.</p>
+            </div>
+          </div>
+
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+  </div>
+
+  <!-- Task Board Section -->
+  <app-task-board [projectId]="projectId"></app-task-board>
+
+  <!-- Documents Manager Section -->
+  <app-project-documents [projectId]="projectId"></app-project-documents>
+</div>
+
+<ng-template #loadingTpl>
+  <div class="loading-container">
+    <div class="spinner"></div>
+    <p>Chargement des données du projet...</p>
+  </div>
+</ng-template>

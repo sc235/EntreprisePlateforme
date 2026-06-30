@@ -1,0 +1,120 @@
+<div class="documents-section-wrapper">
+  
+  <!-- Section Header -->
+  <header class="section-header">
+    <div class="header-text">
+      <h2>Espace Documentaire</h2>
+      <p>Centralisez, partagez et versionnez les livrables du projet</p>
+    </div>
+
+    <!-- Hidden native file input -->
+    <input type="file" (change)="onFileSelected($event)" style="display: none" #fileInput>
+    
+    <button mat-raised-button color="accent" (click)="fileInput.click()" [disabled]="isLoading()">
+      <mat-icon>cloud_upload</mat-icon>
+      <span>Ajouter un fichier</span>
+    </button>
+  </header>
+
+  <!-- Document List Table -->
+  <div class="documents-card">
+    <div class="documents-list-container">
+      
+      <!-- Documents list table -->
+      <table class="documents-table" *ngIf="documents().length > 0; else emptyStateTpl">
+        <thead>
+          <tr>
+            <th>Document</th>
+            <th>Version Active</th>
+            <th>Modifié par</th>
+            <th>Date de mise à jour</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let doc of documents()" class="document-row">
+            <td class="doc-info-col">
+              <mat-icon class="file-icon" [class]="getFileClass(doc.name)">
+                {{ getFileIcon(doc.name) }}
+              </mat-icon>
+              <span class="file-name" [title]="doc.name">{{ doc.name }}</span>
+            </td>
+            <td>
+              <span class="version-badge">v{{ doc.currentVersion }}</span>
+            </td>
+            <td>
+              <span class="author-name">{{ doc.uploadedByName }}</span>
+            </td>
+            <td class="date-col">
+              {{ doc.updatedAt | date:'dd/MM/yyyy HH:mm' }}
+            </td>
+            <td class="actions-col text-right">
+              <!-- Download active version -->
+              <button class="action-btn download" (click)="downloadDocument(doc, $event)" title="Télécharger">
+                <mat-icon>download</mat-icon>
+              </button>
+
+              <!-- View version history -->
+              <button class="action-btn history" (click)="viewVersions(doc, $event)" title="Historique des versions">
+                <mat-icon>history</mat-icon>
+              </button>
+
+              <!-- Delete document (Manager/Admin only) -->
+              <button class="action-btn delete" *ngIf="isManagerOrAdmin" (click)="onDeleteDocument(doc.id, $event)" title="Supprimer">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Empty state template -->
+      <ng-template #emptyStateTpl>
+        <div class="empty-state">
+          <mat-icon class="empty-icon">folder_open</mat-icon>
+          <h3>Aucun document dans ce projet</h3>
+          <p>Téléversez les premiers livrables, spécifications techniques ou documentations opérationnelles.</p>
+          <button mat-stroked-button color="accent" class="empty-upload-btn" (click)="fileInput.click()">
+            Téléverser mon premier fichier
+          </button>
+        </div>
+      </ng-template>
+
+    </div>
+  </div>
+
+  <!-- POPUP MODAL: Version History list -->
+  <div class="modal-backdrop" *ngIf="showVersionsModal()">
+    <div class="modal-window versions-modal">
+      <div class="modal-header">
+        <div class="modal-title-desc">
+          <h3>Historique des Versions</h3>
+          <span class="doc-title-highlight">{{ selectedDoc()?.name }}</span>
+        </div>
+        <button class="modal-close-btn" (click)="closeVersionsModal()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <div class="versions-list-wrapper">
+        <div class="version-item" *ngFor="let ver of versionsList()">
+          <div class="version-left">
+            <span class="version-item-badge">v{{ ver.versionNumber }}</span>
+            <div class="version-details">
+              <span class="version-meta">Ajouté par <strong>{{ ver.uploadedByName }}</strong></span>
+              <span class="version-date">{{ ver.uploadedAt | date:'dd/MM/yyyy HH:mm' }} • {{ formatSize(ver.size) }}</span>
+            </div>
+          </div>
+          <button class="action-btn download" (click)="downloadVersion(ver, selectedDoc()!.name)" title="Télécharger cette version">
+            <mat-icon>download</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button mat-raised-button color="primary" (click)="closeVersionsModal()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+</div>

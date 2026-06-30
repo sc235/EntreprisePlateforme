@@ -1,0 +1,156 @@
+<div class="projects-container">
+  <header class="projects-header">
+    <div class="header-navigation">
+      <a routerLink="/dashboard" class="back-link">
+        <mat-icon>arrow_back</mat-icon>
+        <span>Retour au Dashboard</span>
+      </a>
+      <h1>Vos Projets</h1>
+    </div>
+    <button mat-raised-button color="primary" *ngIf="canCreate" (click)="toggleCreateForm()" class="create-btn">
+      <mat-icon>{{ showCreateForm() ? 'close' : 'add' }}</mat-icon>
+      <span>{{ showCreateForm() ? 'Annuler' : 'Nouveau Projet' }}</span>
+    </button>
+  </header>
+
+  <!-- Project Creation Form Overlay / Section -->
+  <div class="form-overlay-container" *ngIf="showCreateForm()">
+    <div class="create-card">
+      <div class="create-card-header">
+        <h3>Initialisation d'un Projet</h3>
+        <p>Définissez les objectifs et dates clés</p>
+      </div>
+      
+      <form [formGroup]="projectForm" (ngSubmit)="onSubmit()" class="project-form">
+        <!-- Nom du Projet -->
+        <div class="input-group">
+          <label for="name">Nom du Projet</label>
+          <div class="input-wrapper">
+            <mat-icon class="input-icon">folder</mat-icon>
+            <input 
+              id="name" 
+              type="text" 
+              formControlName="name" 
+              placeholder="ex: Refonte Site Corporate">
+          </div>
+          <div class="error-msg" *ngIf="projectForm.get('name')?.touched && projectForm.get('name')?.invalid">
+            <span *ngIf="projectForm.get('name')?.hasError('required')">Le nom est obligatoire</span>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="input-group">
+          <label for="description">Description</label>
+          <div class="input-wrapper">
+            <textarea 
+              id="description" 
+              formControlName="description" 
+              rows="3" 
+              placeholder="Présentation rapide du projet..."></textarea>
+          </div>
+        </div>
+
+        <!-- Dates -->
+        <div class="date-row">
+          <div class="input-group">
+            <label for="startDate">Date de Début</label>
+            <div class="input-wrapper">
+              <input 
+                id="startDate" 
+                type="date" 
+                formControlName="startDate">
+            </div>
+            <div class="error-msg" *ngIf="projectForm.get('startDate')?.touched && projectForm.get('startDate')?.invalid">
+              <span>Date de début requise</span>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="endDate">Date d'Échéance</label>
+            <div class="input-wrapper">
+              <input 
+                id="endDate" 
+                type="date" 
+                formControlName="endDate">
+            </div>
+            <div class="error-msg" *ngIf="projectForm.get('endDate')?.touched && projectForm.get('endDate')?.invalid">
+              <span>Date d'échéance requise</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="save-btn" [disabled]="projectForm.invalid || isLoading()">
+          <span *ngIf="!isLoading()">Enregistrer le Projet</span>
+          <span *ngIf="isLoading()" class="loading-text">
+            <span class="btn-spinner"></span>
+            <span>Enregistrement...</span>
+          </span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Filter chips tabs -->
+  <nav class="filter-tabs">
+    <button class="filter-tab-btn" [class.active]="statusFilter() === 'ALL'" (click)="setFilter('ALL')">Tous</button>
+    <button class="filter-tab-btn" [class.active]="statusFilter() === 'PLANNED'" (click)="setFilter('PLANNED')">Planifiés</button>
+    <button class="filter-tab-btn" [class.active]="statusFilter() === 'IN_PROGRESS'" (click)="setFilter('IN_PROGRESS')">En cours</button>
+    <button class="filter-tab-btn" [class.active]="statusFilter() === 'ON_HOLD'" (click)="setFilter('ON_HOLD')">En attente</button>
+    <button class="filter-tab-btn" [class.active]="statusFilter() === 'COMPLETED'" (click)="setFilter('COMPLETED')">Terminés</button>
+  </nav>
+
+  <!-- Projects Grid -->
+  <div class="projects-grid" *ngIf="!isLoading(); else loadingTpl">
+    <div class="no-projects" *ngIf="filteredProjects().length === 0">
+      <mat-icon class="empty-icon">folder_open</mat-icon>
+      <p>Aucun projet trouvé pour cette catégorie</p>
+    </div>
+
+    <mat-card class="project-card" *ngFor="let p of filteredProjects()">
+      <mat-card-header>
+        <div class="status-badge" [class]="p.status.toLowerCase()">
+          {{ p.status }}
+        </div>
+        <mat-card-title class="project-title">{{ p.name }}</mat-card-title>
+        <mat-card-subtitle class="manager-text">Responsable: {{ p.managerName }}</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content class="project-card-body">
+        <p class="description">{{ p.description || 'Aucune description disponible.' }}</p>
+        
+        <div class="project-dates">
+          <div class="date-item">
+            <span class="label">Début</span>
+            <span class="value">{{ p.startDate }}</span>
+          </div>
+          <div class="date-item">
+            <span class="label">Échéance</span>
+            <span class="value">{{ p.endDate }}</span>
+          </div>
+        </div>
+
+        <div class="progress-section">
+          <div class="progress-info">
+            <span class="label">Progression</span>
+            <span class="percentage">{{ p.progressRate }}%</span>
+          </div>
+          <mat-progress-bar mode="determinate" [value]="p.progressRate"></mat-progress-bar>
+        </div>
+      </mat-card-content>
+
+      <mat-card-actions class="card-actions">
+        <button mat-flat-button color="accent" (click)="viewDetails(p.id)" class="action-btn">
+          <span>Consulter l'Espace</span>
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+
+  <ng-template #loadingTpl>
+    <div class="loading-container">
+      <div class="spinner"></div>
+      <p>Chargement de vos projets...</p>
+    </div>
+  </ng-template>
+</div>

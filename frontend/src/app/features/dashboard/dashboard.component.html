@@ -1,0 +1,116 @@
+<div class="dashboard-container">
+  <mat-toolbar color="primary" class="dashboard-header">
+    <div class="header-title">
+      <mat-icon>assignment_turned_in</mat-icon>
+      <span>Enterprise Project Suite</span>
+    </div>
+    <div class="header-nav">
+      <a mat-button routerLink="/dashboard" class="nav-link-btn" routerLinkActive="active-link">Tableau de bord</a>
+      <a mat-button routerLink="/projects" class="nav-link-btn" routerLinkActive="active-link">Projets</a>
+    </div>
+    <span class="spacer"></span>
+    <div class="user-profile" *ngIf="currentUser">
+      <span class="user-name">Bonjour, {{ currentUser.firstName }} {{ currentUser.lastName }}</span>
+      <span class="user-role-badge">{{ currentUser.role }}</span>
+      <button mat-icon-button (click)="logout()" title="Déconnexion">
+        <mat-icon>exit_to_app</mat-icon>
+      </button>
+    </div>
+  </mat-toolbar>
+
+  <main class="dashboard-content">
+    <header class="content-welcome">
+      <h1>Bienvenue sur votre Espace de Travail</h1>
+      <p>Retrouvez ici la synthèse en temps réel de vos activités et de vos indicateurs clés.</p>
+    </header>
+
+    <div class="kpi-grid">
+      <!-- Card 1: Active Projects -->
+      <mat-card class="kpi-card clickable" routerLink="/projects">
+        <mat-card-header>
+          <div class="kpi-icon-container blue">
+            <mat-icon>folder</mat-icon>
+          </div>
+          <mat-card-title>Projets Actifs</mat-card-title>
+          <mat-card-subtitle>Suivi global</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="kpi-value">12</div>
+          <div class="kpi-subtext">Cliquez pour accéder aux espaces</div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Card 2: Current Tasks -->
+      <mat-card class="kpi-card">
+        <mat-card-header>
+          <div class="kpi-icon-container purple">
+            <mat-icon>playlist_add_check</mat-icon>
+          </div>
+          <mat-card-title>Tâches en Cours</mat-card-title>
+          <mat-card-subtitle>Assignées à faire</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="kpi-value">4</div>
+          <div class="kpi-subtext">1 échéance aujourd'hui</div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Card 3: Completion Rate -->
+      <mat-card class="kpi-card">
+        <mat-card-header>
+          <div class="kpi-icon-container green">
+            <mat-icon>trending_up</mat-icon>
+          </div>
+          <mat-card-title>Taux d'Avancement</mat-card-title>
+          <mat-card-subtitle>Progression moyenne</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="kpi-value">78%</div>
+          <div class="kpi-subtext">+5% depuis la semaine passée</div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Card 4: Hours Spent -->
+      <mat-card class="kpi-card">
+        <mat-card-header>
+          <div class="kpi-icon-container orange">
+            <mat-icon>schedule</mat-icon>
+          </div>
+          <mat-card-title>Temps Saisi</mat-card-title>
+          <mat-card-subtitle>Semaine courante</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="kpi-value">32h</div>
+          <div class="kpi-subtext">Objectif hebdomadaire: 40h</div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Quick Links or Activities placeholder -->
+    <div class="activity-section">
+      <mat-card class="activity-card">
+        <mat-card-header>
+          <mat-card-title>Dernières Activités</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <ul class="activity-list">
+            <li>
+              <mat-icon class="activity-icon">add_circle</mat-icon>
+              <div class="activity-details">
+                <span class="activity-text">Projet <strong>Migration Cloud</strong> créé par Super Admin</span>
+                <span class="activity-time">Il y a 2 heures</span>
+              </div>
+            </li>
+            <li>
+              <mat-icon class="activity-icon">check_circle</mat-icon>
+              <div class="activity-details">
+                <span class="activity-text">Tâche <strong>Maquette Figma</strong> passée à terminée</span>
+                <span class="activity-time">Il y a 4 heures</span>
+              </div>
+            </li>
+          </ul>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </main>
+</div>

@@ -1,0 +1,330 @@
+<div class="task-board-wrapper">
+  <!-- Board Action Header -->
+  <header class="board-header">
+    <div class="header-text">
+      <h2>Tableau des Activités</h2>
+      <p>Suivez et mettez à jour l'avancement des tâches en temps réel</p>
+    </div>
+    <button mat-raised-button color="primary" *ngIf="isManagerOrAdmin" (click)="toggleTaskForm()">
+      <mat-icon>add</mat-icon>
+      <span>Nouvelle Tâche</span>
+    </button>
+  </header>
+
+  <!-- Kanban Board Columns Grid -->
+  <div class="kanban-board">
+    
+    <!-- Column 1: TODO -->
+    <div class="kanban-column todo">
+      <div class="column-header">
+        <h3>À FAIRE</h3>
+        <span class="count-badge">{{ todoTasks().length }}</span>
+      </div>
+      <div class="cards-container">
+        <ng-container *ngTemplateOutlet="taskListTemplate; context: { $implicit: todoTasks() }"></ng-container>
+      </div>
+    </div>
+
+    <!-- Column 2: IN PROGRESS -->
+    <div class="kanban-column in-progress">
+      <div class="column-header">
+        <h3>EN COURS</h3>
+        <span class="count-badge">{{ inProgressTasks().length }}</span>
+      </div>
+      <div class="cards-container">
+        <ng-container *ngTemplateOutlet="taskListTemplate; context: { $implicit: inProgressTasks() }"></ng-container>
+      </div>
+    </div>
+
+    <!-- Column 3: IN REVIEW -->
+    <div class="kanban-column in-review">
+      <div class="column-header">
+        <h3>EN REVUE</h3>
+        <span class="count-badge">{{ inReviewTasks().length }}</span>
+      </div>
+      <div class="cards-container">
+        <ng-container *ngTemplateOutlet="taskListTemplate; context: { $implicit: inReviewTasks() }"></ng-container>
+      </div>
+    </div>
+
+    <!-- Column 4: DONE -->
+    <div class="kanban-column done">
+      <div class="column-header">
+        <h3>TERMINÉ</h3>
+        <span class="count-badge">{{ doneTasks().length }}</span>
+      </div>
+      <div class="cards-container">
+        <ng-container *ngTemplateOutlet="taskListTemplate; context: { $implicit: doneTasks() }"></ng-container>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Reusable Task Cards Template -->
+  <ng-template #taskListTemplate let-tasksList>
+    <div class="task-card" *ngFor="let t of tasksList">
+      
+      <!-- Top Priority Row -->
+      <div class="card-top-row">
+        <span class="priority-badge" [class]="t.priority.toLowerCase()">{{ t.priority }}</span>
+        
+        <div class="card-admin-actions" *ngIf="isManagerOrAdmin">
+          <button class="icon-btn-edit" (click)="toggleTaskForm(t)" title="Modifier">
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button class="icon-btn-delete" (click)="onDeleteTask(t.id)" title="Supprimer">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <h4 class="task-title">{{ t.title }}</h4>
+      <p class="task-desc">{{ t.description || 'Aucune description fournie.' }}</p>
+
+      <!-- Task Meta information -->
+      <div class="task-meta">
+        <div class="dates-meta">
+          <mat-icon>calendar_today</mat-icon>
+          <span>{{ t.startDate }} au {{ t.endDate }}</span>
+        </div>
+        <div class="hours-ratio" *ngIf="t.estimatedHours > 0 || t.actualHours > 0">
+          <mat-icon>schedule</mat-icon>
+          <span>Saisi: <strong>{{ t.actualHours }}h</strong> / Prévu: <strong>{{ t.estimatedHours }}h</strong></span>
+        </div>
+        <div class="subtasks-count" *ngIf="t.subTasksCount > 0">
+          <mat-icon>account_tree</mat-icon>
+          <span>{{ t.subTasksCount }} sous-tâches</span>
+        </div>
+      </div>
+
+      <!-- Assignee and status selection footer -->
+      <footer class="card-footer">
+        <div class="assignee-info">
+          <div class="assignee-avatar" [title]="t.assigneeEmail || 'Non assigné'">
+            {{ t.assigneeName ? t.assigneeName.charAt(0) : '?' }}
+          </div>
+          <span class="assignee-text">{{ t.assigneeName || 'Non assigné' }}</span>
+        </div>
+
+        <div class="footer-actions">
+          <!-- Log time hours button -->
+          <button mat-mini-fab color="primary" class="log-time-btn" (click)="openTimesheetModal(t, $event)" title="Saisir heures">
+            <mat-icon>timer</mat-icon>
+          </button>
+
+          <!-- Quick status change drop-down -->
+          <select [value]="t.status" (change)="changeTaskStatus(t, $any($event.target).value)" class="status-select">
+            <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+      </footer>
+
+    </div>
+
+    <!-- Empty Column Placeholder -->
+    <div class="empty-column-state" *ngIf="tasksList.length === 0">
+      <mat-icon>inbox</mat-icon>
+      <p>Aucune tâche</p>
+    </div>
+  </ng-template>
+
+  <!-- POPUP MODAL 1: Create or Edit Task -->
+  <div class="modal-backdrop" *ngIf="showTaskForm()">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h3>{{ editingTaskId() ? 'Modifier la Tâche' : 'Créer une nouvelle Tâche' }}</h3>
+        <button class="modal-close-btn" (click)="toggleTaskForm()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <form [formGroup]="taskForm" (ngSubmit)="onSubmitTask()" class="modal-form">
+        
+        <!-- Titre de la tâche -->
+        <div class="input-group">
+          <label for="taskTitle">Titre de la tâche</label>
+          <div class="input-wrapper">
+            <input 
+              id="taskTitle" 
+              type="text" 
+              formControlName="title" 
+              placeholder="ex: Configurer la base de données">
+          </div>
+          <div class="error-msg" *ngIf="taskForm.get('title')?.touched && taskForm.get('title')?.invalid">
+            <span *ngIf="taskForm.get('title')?.hasError('required')">Le titre est requis</span>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="input-group">
+          <label for="taskDesc">Description</label>
+          <div class="input-wrapper">
+            <textarea 
+              id="taskDesc" 
+              formControlName="description" 
+              rows="3" 
+              placeholder="Description détaillée..."></textarea>
+          </div>
+        </div>
+
+        <!-- Dates de début / échéance -->
+        <div class="form-row">
+          <div class="input-group">
+            <label for="taskStartDate">Date de début</label>
+            <div class="input-wrapper">
+              <input 
+                id="taskStartDate" 
+                type="date" 
+                formControlName="startDate">
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="taskEndDate">Date d'échéance</label>
+            <div class="input-wrapper">
+              <input 
+                id="taskEndDate" 
+                type="date" 
+                formControlName="endDate">
+            </div>
+          </div>
+        </div>
+
+        <!-- Priorité et Statut -->
+        <div class="form-row">
+          <div class="input-group">
+            <label for="taskPriority">Priorité</label>
+            <div class="input-wrapper">
+              <select id="taskPriority" formControlName="priority" class="custom-select">
+                <option *ngFor="let p of priorities" [value]="p">{{ p }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="taskStatus">Statut</label>
+            <div class="input-wrapper">
+              <select id="taskStatus" formControlName="status" class="custom-select">
+                <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Heures estimées et Assigné -->
+        <div class="form-row">
+          <div class="input-group">
+            <label for="taskHours">Heures estimées</label>
+            <div class="input-wrapper">
+              <input 
+                id="taskHours" 
+                type="number" 
+                formControlName="estimatedHours">
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="taskAssignee">Assigner à</label>
+            <div class="input-wrapper">
+              <select id="taskAssignee" formControlName="assigneeId" class="custom-select">
+                <option [value]="null">Non assigné</option>
+                <option *ngFor="let m of projectMembers()" [value]="m.userId">
+                  {{ m.firstName }} {{ m.lastName }} ({{ m.role }})
+                </option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tâche parente -->
+        <div class="input-group">
+          <label for="taskParent">Tâche parente (optionnel)</label>
+          <div class="input-wrapper">
+            <select id="taskParent" formControlName="parentTaskId" class="custom-select">
+              <option [value]="null">Aucune (Tâche principale)</option>
+              <option *ngFor="let parent of tasks()" [value]="parent.id">
+                {{ parent.title }} (ID: {{ parent.id }})
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="cancel-btn" type="button" (click)="toggleTaskForm()">Fermer</button>
+          <button class="save-btn" type="submit" [disabled]="taskForm.invalid || isLoading()">
+            <span *ngIf="!isLoading()">{{ editingTaskId() ? 'Sauvegarder' : 'Créer' }}</span>
+            <span *ngIf="isLoading()" class="btn-spinner"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- POPUP MODAL 2: Log worked hours (Timesheet) -->
+  <div class="modal-backdrop" *ngIf="showTimesheetForm()">
+    <div class="modal-window timesheet-modal">
+      <div class="modal-header">
+        <h3>Saisie de temps : {{ selectedTask()?.title }}</h3>
+        <button class="modal-close-btn" (click)="closeTimesheetModal()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <form [formGroup]="timesheetForm" (ngSubmit)="onSubmitTimesheet()" class="modal-form">
+        <!-- Date -->
+        <div class="input-group">
+          <label for="logDate">Date de travail</label>
+          <div class="input-wrapper">
+            <input 
+              id="logDate" 
+              type="date" 
+              formControlName="date">
+          </div>
+        </div>
+
+        <!-- Heures -->
+        <div class="input-group">
+          <label for="logHours">Heures travaillées</label>
+          <div class="input-wrapper">
+            <input 
+              id="logHours" 
+              type="number" 
+              step="0.25" 
+              formControlName="hoursWorked" 
+              placeholder="ex: 3.5">
+          </div>
+          <div class="error-msg" *ngIf="timesheetForm.get('hoursWorked')?.touched && timesheetForm.get('hoursWorked')?.invalid">
+            <span *ngIf="timesheetForm.get('hoursWorked')?.hasError('required')">Le nombre d'heures est requis</span>
+            <span *ngIf="timesheetForm.get('hoursWorked')?.hasError('min')">Doit être supérieur à 0</span>
+            <span *ngIf="timesheetForm.get('hoursWorked')?.hasError('max')">Maximum 24 heures par jour</span>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="input-group">
+          <label for="logDesc">Description du travail accompli</label>
+          <div class="input-wrapper">
+            <textarea 
+              id="logDesc" 
+              formControlName="description" 
+              rows="3" 
+              placeholder="Décrivez votre contribution..."></textarea>
+          </div>
+          <div class="error-msg" *ngIf="timesheetForm.get('description')?.touched && timesheetForm.get('description')?.invalid">
+            <span *ngIf="timesheetForm.get('description')?.hasError('required')">La description est requise</span>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="cancel-btn" type="button" (click)="closeTimesheetModal()">Annuler</button>
+          <button class="save-btn timesheet-save-btn" type="submit" [disabled]="timesheetForm.invalid || isLoading()">
+            <span *ngIf="!isLoading()">Valider et Saisir</span>
+            <span *ngIf="isLoading()" class="btn-spinner"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
